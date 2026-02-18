@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 // ─── DATA ───────────────────────────────────────────────────────────────────
 
@@ -374,11 +374,53 @@ export default function App() {
   const [completed, setCompleted] = useState(new Set());
   const [expandedQA, setExpandedQA] = useState(null);
   const [qaFilter, setQAFilter] = useState("All");
+  const [storageReady, setStorageReady] = useState(false);
+  const [saveStatus, setSaveStatus] = useState(null); // "saving" | "saved" | "error"
 
-  const toggleComplete = (id) => setCompleted(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  // ── Load saved progress from window.storage on mount ──────────────────────
+  useEffect(() => {
+    async function loadProgress() {
+      try {
+        const result = await window.storage.get("purrfect-completed");
+        if (result && result.value) {
+          setCompleted(new Set(JSON.parse(result.value)));
+        }
+      } catch {
+        // No saved data yet — start fresh, that's fine
+      } finally {
+        setStorageReady(true);
+      }
+    }
+    loadProgress();
+  }, []);
+
+  // ── Toggle complete and persist to window.storage ────────────────────────
+  const toggleComplete = async (id) => {
+    const next = new Set(completed);
+    next.has(id) ? next.delete(id) : next.add(id);
+    setCompleted(next);
+    setSaveStatus("saving");
+    try {
+      await window.storage.set("purrfect-completed", JSON.stringify([...next]));
+      setSaveStatus("saved");
+      setTimeout(() => setSaveStatus(null), 2000);
+    } catch {
+      setSaveStatus("error");
+      setTimeout(() => setSaveStatus(null), 3000);
+    }
+  };
   const allSkills = [...new Set(PROJECTS.flatMap(p => p.resumeSkills))];
   const unlockedSkills = new Set(PROJECTS.filter(p => completed.has(p.id)).flatMap(p => p.resumeSkills));
   const qaTags = ["All", ...new Set(ANTHROPIC_QA.map(q => q.tag))];
+
+  // Don't render until storage has been checked — prevents flash of empty state
+  if (!storageReady) {
+    return (
+      <div style={{ fontFamily: "monospace", background: "#0d0500", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.5)", fontSize: 14 }}>
+        🐱 loading your progress...
+      </div>
+    );
+  }
 
   const TABS = [
     { id: "roadmap", label: "🗺️ Roadmap" },
@@ -401,7 +443,7 @@ export default function App() {
               <p style={{ margin: "4px 0 0", color: "#e8a838", fontSize: 13, letterSpacing: 2, textTransform: "uppercase", fontFamily: "monospace" }}>Union City, NJ · Claude Opus 4.6 · MCP · Anthropic Interview Prep</p>
             </div>
           </div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16, alignItems: "center" }}>
             {[
               { n: PROJECTS.length, label: "Projects", color: "#e8a838" },
               { n: MCP_SERVERS.length, label: "MCP Servers", color: "#3aa8c8" },
@@ -414,6 +456,27 @@ export default function App() {
                 <div style={{ color: "rgba(255,255,255,0.5)", fontSize: 10, textTransform: "uppercase", letterSpacing: 1 }}>{s.label}</div>
               </div>
             ))}
+            {/* Save status indicator */}
+            {!storageReady && (
+              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", fontFamily: "monospace", alignSelf: "center" }}>
+                ⏳ loading saved progress...
+              </div>
+            )}
+            {saveStatus === "saving" && (
+              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", fontFamily: "monospace", alignSelf: "center" }}>
+                💾 saving...
+              </div>
+            )}
+            {saveStatus === "saved" && (
+              <div style={{ fontSize: 12, color: "#22c55e", fontFamily: "monospace", alignSelf: "center" }}>
+                ✓ progress saved
+              </div>
+            )}
+            {saveStatus === "error" && (
+              <div style={{ fontSize: 12, color: "#f87171", fontFamily: "monospace", alignSelf: "center" }}>
+                ⚠ save failed — changes not persisted
+              </div>
+            )}
           </div>
         </div>
       </div>
