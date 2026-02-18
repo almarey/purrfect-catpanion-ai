@@ -16,6 +16,16 @@ A multi-agent system for managing cat rescue operations, built with Claude's API
 
 Each agent runs as an independent service communicating through MCP servers. Claude's API powers the reasoning and generation capabilities of each agent.
 
+## 🛠️ Tools
+
+### AI Project Planner
+An interactive React dashboard mapping all 9 agents to Claude models, MCP servers,
+resume skills, and interview prep. Built with Claude.
+
+→ [`tools/ai-planner/planner.jsx`](tools/ai-planner/planner.jsx)
+
+To run it: paste the file into [claude.ai](https://claude.ai) or any React sandbox like [stackblitz.com](https://stackblitz.com).
+
 ## Setup
 
 ```bash
