@@ -1,22 +1,41 @@
-# Python
+# ── Secrets (NEVER commit these) ──────────────────────
+.env
+.env.*
+*.key
+*_credentials.json
+service_account.json
+token.json
+
+# ── Python ─────────────────────────────────────────────
 __pycache__/
 *.py[cod]
+*.pyo
+venv/
+.venv/
+env/
 *.egg-info/
 dist/
 build/
-.venv/
-venv/
-.env
+.pytest_cache/
 
-# Node
-node_modules/
-package-lock.json
-.npm
+# ── Vector Store / RAG data ────────────────────────────
+# These are generated locally — don't commit large embedding DBs
+chroma_db/
+*.db
+*.sqlite
 
-# IDE
-.vscode/
-.idea/
+# ── Logs ───────────────────────────────────────────────
+logs/
+*.log
 
-# OS
+# ── OS files ───────────────────────────────────────────
 .DS_Store
 Thumbs.db
+
+# ── IDE ────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+
+# ── Node (Claude Code generates some Node artifacts) ───
+node_modules/
